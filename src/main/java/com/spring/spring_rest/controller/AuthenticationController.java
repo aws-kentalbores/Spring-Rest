@@ -22,6 +22,8 @@ import com.spring.spring_rest.entity.Auth_User;
 import com.spring.spring_rest.repository.AuthRoleRepository;
 import com.spring.spring_rest.repository.AuthUserRepository;
 
+import jakarta.validation.Valid;
+
 @RestController
 @RequestMapping("/api/auth")
 public class AuthenticationController {
@@ -44,6 +46,12 @@ public class AuthenticationController {
     @PostMapping("/register_authorized_role")
     public ResponseEntity<String> register_authRole(
             @RequestBody AuthRoleRegisterDto authRoleRegisterDto) {
+        
+        if (authRoleRegisterDto.getName() == null
+                || authRoleRegisterDto.getName().isEmpty()) {
+            return new ResponseEntity<>("Role name cannot be empty.",
+                    HttpStatus.BAD_REQUEST);
+        }
             
         if (authRoleRepo.existsByName(authRoleRegisterDto.getName())) {
             return new ResponseEntity<>(authRoleRegisterDto.getName() + " already created.", 
@@ -61,7 +69,16 @@ public class AuthenticationController {
     
     @PostMapping("/register_authorized_user")
     public ResponseEntity<String> register_authUser(
+            @Valid
             @RequestBody AuthUserRegisterDto authUserRegisterDto) {
+        
+        if (authUserRegisterDto.getUsername() == null
+                || authUserRegisterDto.getUsername().isEmpty()
+                || authUserRegisterDto.getPassword() == null
+                || authUserRegisterDto.getPassword().isEmpty()) {
+            return new ResponseEntity<>("Username or Password cannot be empty.",
+                    HttpStatus.BAD_REQUEST);
+        }
 
         if (authUserRepo.existsByUsername(authUserRegisterDto.getUsername())) {
             return new ResponseEntity<>(authUserRegisterDto.getUsername() + 
@@ -85,12 +102,28 @@ public class AuthenticationController {
     
     @PostMapping("/auth_login")
     public ResponseEntity<String> login(@RequestBody AuthLoginDto authLoginDto) {
-        Authentication authenticate = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(authLoginDto.getUsername(),
-                        authLoginDto.getPassword()));
+        
+        if (authLoginDto.getUsername() == null
+                || authLoginDto.getUsername().isEmpty()
+                || authLoginDto.getPassword() == null
+                || authLoginDto.getPassword().isEmpty()) {
+            return new ResponseEntity<>("Username or Password cannot be empty.",
+                    HttpStatus.BAD_REQUEST);
+        }
+        
+        try {
+            Authentication authenticate = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            authLoginDto.getUsername(),
+                            authLoginDto.getPassword()
+                    )
+            );
                         
-        SecurityContextHolder.getContext().setAuthentication(authenticate);
+            SecurityContextHolder.getContext().setAuthentication(authenticate);
+            return new ResponseEntity<>("Sign in successfully!", HttpStatus.OK);
 
-        return new ResponseEntity<>("Sign in successfully!", HttpStatus.OK);
+        } catch (org.springframework.security.core.AuthenticationException e) {
+            return new ResponseEntity<>("Invalid username or password.", HttpStatus.UNAUTHORIZED);
+        }
     }
 }
